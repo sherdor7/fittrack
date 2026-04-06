@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { totalCaloriesIn, uid } from '../../utils/calculations';
 import Modal, { ModalField } from '../shared/Modal';
+import AIFoodAssistant from './AIFoodAssistant';
 
 const FOOD_DATABASE = [
   { name: 'Chicken Breast (100g)', cal: 165, protein: 31, carbs: 0,  fat: 4,  icon: '🍗' },
@@ -38,11 +39,16 @@ export default function FoodTracker({ showToast }) {
   const { state, dispatch } = useApp();
   const { todayLog, openMeal } = state;
 
+  const [tab, setTab] = useState('log'); // 'log' | 'ai'
   const [search, setSearch] = useState('');
   const [addModal, setAddModal] = useState(null); // meal key
   const [manualForm, setManualForm] = useState({ name: '', cal: '', protein: '', carbs: '', fat: '', icon: '🍽️' });
 
   const totalIn = useMemo(() => totalCaloriesIn(todayLog.meals), [todayLog.meals]);
+
+  function handleAIAddFood(item, meal) {
+    dispatch({ type: 'ADD_FOOD', meal, item });
+  }
 
   const searchResults = useMemo(() => {
     if (!search.trim()) return [];
@@ -90,7 +96,50 @@ export default function FoodTracker({ showToast }) {
         <div className="page-sub">{totalIn} kcal consumed today</div>
       </div>
 
-      {/* Search */}
+      {/* Tab switcher */}
+      <div style={{
+        display: 'flex', gap: 6, marginBottom: 16,
+        background: 'var(--bg3)', borderRadius: 'var(--radius-sm)',
+        padding: 4,
+      }}>
+        {[
+          { key: 'log', label: '📋 Meal Log' },
+          { key: 'ai',  label: '🤖 AI Assistant' },
+        ].map(t => (
+          <div
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            style={{
+              flex: 1, textAlign: 'center', padding: '9px 0',
+              borderRadius: 'var(--radius-xs)',
+              background: tab === t.key ? 'var(--bg2)' : 'transparent',
+              border: tab === t.key ? '1px solid var(--border2)' : '1px solid transparent',
+              fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              color: tab === t.key ? 'var(--text)' : 'var(--text2)',
+              transition: 'all 0.2s',
+            }}
+          >
+            {t.label}
+          </div>
+        ))}
+      </div>
+
+      {/* AI Assistant tab */}
+      {tab === 'ai' && (
+        <div style={{
+          background: 'var(--bg2)',
+          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius)',
+          padding: 16,
+          height: 'calc(100vh - 220px)',
+          display: 'flex', flexDirection: 'column',
+        }}>
+          <AIFoodAssistant showToast={showToast} onAddFood={handleAIAddFood} />
+        </div>
+      )}
+
+      {/* Meal Log tab */}
+      {tab === 'log' && (<>
       <div className="search-bar">
         <span className="search-icon">🔍</span>
         <input
@@ -269,6 +318,7 @@ export default function FoodTracker({ showToast }) {
         </button>
         <button className="btn btn-ghost" onClick={() => setAddModal(null)}>Cancel</button>
       </Modal>
+      </>)}
     </div>
   );
 }
